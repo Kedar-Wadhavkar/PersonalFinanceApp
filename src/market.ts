@@ -190,7 +190,13 @@ const mkToday = (): string => todayIso();
 export function mkXirr(flows: CashFlow[]): number | null {
   if (flows.length < 2 || !flows.some((f) => f.v > 0) || !flows.some((f) => f.v < 0)) return null;
   const t0 = flows[0]!.d;
-  const npv = (r: number) => flows.reduce((s, f) => s + f.v / Math.pow(1 + r, mkDays(t0, f.d) / 365), 0);
+  // Years from the first flow, worked out once (the search below needs ~200 NPVs)
+  const years = flows.map((f) => mkDays(t0, f.d) / 365);
+  const npv = (r: number) => {
+    let s = 0;
+    for (let i = 0; i < flows.length; i++) s += flows[i]!.v / Math.pow(1 + r, years[i]!);
+    return s;
+  };
   let lo = -0.9999;
   let hi = 100;
   if (npv(lo) * npv(hi) > 0) return null;
@@ -206,9 +212,20 @@ export function mkXirr(flows: CashFlow[]): number | null {
 type HoldingDraft = Pick<Holding, "name" | "qty" | "invested" | "realised" | "charges" | "lots" | "flows"> &
   Partial<Holding>;
 
+// Every card of the Market page (and Net worth) asks for the summary; it is
+// worked out once per loaded file and day, then reused. Callers never change it.
+let mkMemo: { data: MarketData; today: string; summary: MarketSummary } | null = null;
+
 export function marketSummary(): MarketSummary {
   const d = data();
   const today = mkToday();
+  if (mkMemo && mkMemo.data === d && mkMemo.today === today) return mkMemo.summary;
+  const summary = buildMarketSummary(d, today);
+  mkMemo = { data: d, today, summary };
+  return summary;
+}
+
+function buildMarketSummary(d: MarketData, today: string): MarketSummary {
   const map = new Map<string, HoldingDraft>();
   for (const o of d.orders) {
     let h = map.get(o.holding);
@@ -319,7 +336,6 @@ export const mkSignPct = (v: number | null): string => {
   const zero = Number(text) === 0;
   return `${zero ? "" : v > 0 ? "+" : "−"}${text}%`;
 };
-const mkSigned = (v: number): string => signedMoney(v);
 export const mkQty = (q: number): string => (Number.isInteger(Math.round(q * 1000) / 1000) ? String(Math.round(q)) : q.toFixed(3));
 // Colour of a money figure: none for one shown as "₹0"
 const mkCls = (v: number): string => ["mk-neg", "", "mk-pos"][moneySign(v) + 1]!;
@@ -381,8 +397,8 @@ function mkCards(s: MarketSummary): string {
     { label: "Current value", value: money(s.current), sub: noPrice },
     {
       label: "Profit / loss",
-      value: mkSigned(s.pnl),
-      sub: `${mkSignPct(s.invested ? s.pnl / s.invested : 0)} · booked ${mkSigned(s.realised)}`,
+      value: signedMoney(s.pnl),
+      sub: `${mkSignPct(s.invested ? s.pnl / s.invested : 0)} · booked ${signedMoney(s.realised)}`,
       cls: mkCls(s.pnl),
     },
     { label: "XIRR", value: s.xirr === null ? "–" : mkPct(s.xirr), sub: "Yearly return of all orders", cls: mkPctCls(s.xirr || 0) },
@@ -518,10 +534,9 @@ function drawMkCalendar(): void {
   // border, on every view (with only Sell ticked those days stay uncoloured).
   const sellOnly = !types.has("Buy");
   const hasSells = types.has("Sell");
-  const amount = (e: { buy: number; sell: number }) => e.buy;
 
   // Colour steps (about half the days in the lightest colour, a few in the darkest)
-  const amounts = [...byDay.values()].map(amount).filter((v) => v > 0).sort((a, b) => a - b);
+  const amounts = [...byDay.values()].map((e) => e.buy).filter((v) => v > 0).sort((a, b) => a - b);
   const q = (p: number) => amounts[Math.min(amounts.length - 1, Math.floor(p * amounts.length))] || 0;
   const steps = [q(0.5), q(0.8), q(0.95)];
   const level = (v: number) => (v <= steps[0]! ? 1 : v <= steps[1]! ? 2 : v <= steps[2]! ? 3 : 4);
@@ -549,7 +564,7 @@ function drawMkCalendar(): void {
       sold += e.sell;
       count += e.list.length;
       const tip = `${mkDate(iso)}: ${e.list.map((o) => `${o.type} ${mkQty(o.units)} ${o.holding} ${money(o.value)}`).join("; ")}`;
-      const v = amount(e);
+      const v = e.buy;
       html += `<button type="button" class="heat-day ${v > 0 ? `mk-l${level(v)}` : "heat-none"}${e.sell ? " mk-sell" : ""}" data-day="${iso}" title="${esc(tip)}" aria-label="${esc(tip)}"></button>`;
     }
     html += `</div>`;
@@ -598,7 +613,7 @@ const mkInstFilterHtml = (i: MkInst): string =>
     </div>`;
 
 function mkSetupInst(i: MkInst, onChange: () => void): void {
-  const values = [...new Set(marketSummary().held.map((h) => h.category))].sort((a, b) => a.localeCompare(b));
+  const values = mkInstruments();
   i.menu = createMultiSelect({
     menuId: `${i.prefix}InstMenu`,
     toggleId: `${i.prefix}InstToggle`,
@@ -618,6 +633,9 @@ function mkSetupInst(i: MkInst, onChange: () => void): void {
     onChange();
   };
 }
+
+// Instruments of the holdings, A to Z (the values of every Instrument filter)
+const mkInstruments = (): string[] => [...new Set(marketSummary().held.map((h) => h.category))].sort((a, b) => a.localeCompare(b));
 
 const mkFiltered = (s: MarketSummary, i: MkInst): Holding[] => {
   const on = i.menu?.set();
@@ -729,7 +747,7 @@ function mkLayoutTreemap(s: MarketSummary): void {
     .map((r) => {
       const h = r.item;
       const share = total ? r.value / total : 0;
-      const tip = `${h.name} · ${h.category}\n${mkState.treeBy === "invested" ? "Invested" : "Current value"} ${money(r.value)} (${mkPct(share)} of total)\nProfit / loss ${mkSigned(h.pnl)} (${mkSignPct(h.pct)})`;
+      const tip = `${h.name} · ${h.category}\n${mkState.treeBy === "invested" ? "Invested" : "Current value"} ${money(r.value)} (${mkPct(share)} of total)\nProfit / loss ${signedMoney(h.pnl)} (${mkSignPct(h.pct)})`;
       const big = r.w > 84 && r.h > 38;
       // Lighter box = smaller share inside its category colour
       return `<button type="button" class="mk-tile" data-holding="${esc(h.name)}" title="${esc(tip)}" aria-label="${esc(`${h.name} ${mkPct(share)}, ${tip.slice(h.name.length + 3).replace(/\n/g, ", ")}`)}"
@@ -765,7 +783,7 @@ function drawMkBars(): void {
   const axis = [1, 0.75, 0.5, 0.25, 0].map((p) => `<span class="axis-val" style="top:${(1 - p) * 100}%">${p ? esc(moneyShort(top * p)) : "0"}</span>`).join("");
   const cols = list
     .map((h) => {
-      const tip = esc(`${h.name}\nInvested ${money(h.invested)}\nCurrent value ${money(h.current)}\n${mkSigned(h.pnl)} (${mkSignPct(h.pct)})`);
+      const tip = esc(`${h.name}\nInvested ${money(h.invested)}\nCurrent value ${money(h.current)}\n${signedMoney(h.pnl)} (${mkSignPct(h.pct)})`);
       const fill = (v: number, cls: string) => `<span class="col-fill ${cls}" style="height:${v > 0 ? Math.max(2, (v / top) * 100) : 0}%"></span>`;
       return `<button type="button" data-holding="${esc(h.name)}" title="${tip}" aria-label="${tip}"><span class="col-track">${fill(h.invested, "mk-f-inv")}${fill(h.current, h.pnl < 0 ? "mk-f-loss" : "mk-f-cur")}</span><span class="col-name"><span class="col-label">${esc(h.name)}</span></span></button>`;
     })
@@ -817,7 +835,7 @@ let mkhMenu: MultiSelect | null = null;
 let mkhChoice: string[] | null = null; // ticked instruments, kept when the page is redrawn
 
 function setupMkTableFilter(): void {
-  const values = [...new Set(marketSummary().held.map((h) => h.category))].sort((a, b) => a.localeCompare(b));
+  const values = mkInstruments();
   mkhMenu = createMultiSelect({
     menuId: "mkhInstMenu",
     toggleId: "mkhInstToggle",
@@ -873,7 +891,7 @@ function mkTableBodyHtml(s: MarketSummary, instruments: Set<string> | null): str
       case "money":
         return esc(mkPlain(money(v)));
       case "signed":
-        return `<span class="${mkCls(v)}">${esc(mkPlain(mkSigned(v)))}</span>`;
+        return `<span class="${mkCls(v)}">${esc(mkPlain(signedMoney(v)))}</span>`;
       case "pct":
         return v === null ? "–" : `<span class="${mkPctCls(v)}">${esc(mkSignPct(v))}</span>`;
       case "share":
@@ -908,7 +926,7 @@ function mkTableBodyHtml(s: MarketSummary, instruments: Set<string> | null): str
   return `<div class="mk-tablewrap"><table class="mk-table">
       <thead><tr>${head}</tr></thead>
       <tbody>${body}</tbody>
-      <tfoot><tr><td>Total</td><td></td><td></td><td class="num">${esc(mkPlain(money(invested)))}</td><td></td><td class="num">${esc(mkPlain(money(current)))}</td><td class="num ${mkCls(pnl)}">${esc(mkPlain(mkSigned(pnl)))}</td><td class="num ${mkPctCls(p)}">${esc(mkSignPct(p))}</td><td class="num">${esc(mkPct(xirr))}</td><td class="num">${esc(mkPct(share))}</td><td></td></tr></tfoot>
+      <tfoot><tr><td>Total</td><td></td><td></td><td class="num">${esc(mkPlain(money(invested)))}</td><td></td><td class="num">${esc(mkPlain(money(current)))}</td><td class="num ${mkCls(pnl)}">${esc(mkPlain(signedMoney(pnl)))}</td><td class="num ${mkPctCls(p)}">${esc(mkSignPct(p))}</td><td class="num">${esc(mkPct(xirr))}</td><td class="num">${esc(mkPct(share))}</td><td></td></tr></tfoot>
     </table></div>`;
 }
 

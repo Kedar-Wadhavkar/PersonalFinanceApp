@@ -2,7 +2,7 @@ import { CONFIG } from "./config";
 import { simHtml, simOutputHtml, simOutputs, simState, type SimInput } from "./forecast";
 import { excelDate, normalizeCurrency, parseAmount } from "./cellValues";
 import { monthIndex, monthName, totalsByMonth } from "./insights";
-import { getMarketData, marketSummary, mkFindHeader } from "./market";
+import { getMarketData, marketSummary, mkDate, mkFindHeader } from "./market";
 import { moduleData } from "./modules";
 import { activePage, shortMonth, showPage } from "./overview";
 import { currencySymbol } from "./settings";
@@ -254,10 +254,8 @@ const GROUPS: { key: Exclude<NetWorthGroup, "debt">; name: string; color: string
 const DEBT_COLOR = "#be123c";
 
 // Sign and colour follow the amount as shown, so "₹0" is never red
-const signed = (v: number): string => signedMoney(v);
 const signedShort = (v: number): string => signedMoneyShort(v, false);
 const cls = (v: number): string => ["ov-neg", "", "ov-pos"][moneySign(v) + 1]!;
-const dmy = (iso: string): string => `${iso.slice(8, 10)}-${iso.slice(5, 7)}-${iso.slice(0, 4)}`;
 const pct = (v: number, of: number): string => (of > 0 ? `${Math.round((v / of) * 100)}%` : "–");
 
 /* ---- What-if simulator (forecast.ts) ---- */
@@ -335,7 +333,7 @@ export function renderNetWorth(): void {
     {
       label: base.m === cur.m ? "Change" : `Change since ${monthName(base.m)}`,
       dot: "#0f766e",
-      value: base.m === cur.m ? "–" : signed(ytd),
+      value: base.m === cur.m ? "–" : signedMoney(ytd),
       sub: base.m === cur.m ? "First month of the data" : `${base.m === baseM ? "This year" : "Since the first month"}, to ${monthName(cur.m)}`,
       cls: base.m === cur.m ? "" : cls(ytd),
     },
@@ -415,15 +413,15 @@ export function renderNetWorth(): void {
       cur.saved === null
         ? ""
         : `<div class="nw-bridge-split">
-            <div class="nw-line"><span>Saved from income</span><span class="small">income − expenses</span><b class="${cls(cur.saved)}">${esc(signed(cur.saved))}</b></div>
-            <div class="nw-line"><span>Market and other</span><span class="small">gains, interest, not logged</span><b class="${cls(diff - cur.saved)}">${esc(signed(diff - cur.saved))}</b></div>
+            <div class="nw-line"><span>Saved from income</span><span class="small">income − expenses</span><b class="${cls(cur.saved)}">${esc(signedMoney(cur.saved))}</b></div>
+            <div class="nw-line"><span>Market and other</span><span class="small">gains, interest, not logged</span><b class="${cls(diff - cur.saved)}">${esc(signedMoney(diff - cur.saved))}</b></div>
           </div>`;
     changeHtml = `
       <div class="graphtitle"><b>What changed since ${esc(monthName(prev.m))}</b></div>
       <div class="small">Net worth change by part${cur.saved === null ? "" : ", and how much of it was saved"}</div>
       <div class="nw-bridge">
         <div class="nw-line"><span>Net worth ${esc(monthName(prev.m))}</span><span></span><b>${esc(money(prev.net))}</b></div>
-        ${rows.map((r) => `<div class="nw-line"><span>${esc(r.name)}</span><span class="small">${r.name === "Debts" ? (r.v > 0 ? "paid down" : "more owed") : ""}</span><b class="${cls(r.v)}">${esc(signed(r.v))}</b></div>`).join("")}
+        ${rows.map((r) => `<div class="nw-line"><span>${esc(r.name)}</span><span class="small">${r.name === "Debts" ? (r.v > 0 ? "paid down" : "more owed") : ""}</span><b class="${cls(r.v)}">${esc(signedMoney(r.v))}</b></div>`).join("")}
         <div class="nw-line nw-total"><span>Net worth ${esc(monthName(cur.m))}</span><span></span><b class="${cls(cur.net)}">${esc(money(cur.net))}</b></div>
       </div>
       ${savedHtml}`;
@@ -441,10 +439,10 @@ export function renderNetWorth(): void {
       if (before !== undefined) {
         const d = a.balance - before;
         const good = a.kind === "debt" ? -d : d;
-        change = moneySign(d) === 0 ? "no change" : signed(d);
+        change = moneySign(d) === 0 ? "no change" : signedMoney(d);
         changeCls = cls(good);
       } else if (prev) change = "new";
-      const asOf = a.group !== "market" ? dmy(a.asOf) : cur.marketAtCost ? `at cost, ${dmy(a.asOf)}` : "today's prices";
+      const asOf = a.group !== "market" ? mkDate(a.asOf) : cur.marketAtCost ? `at cost, ${mkDate(a.asOf)}` : "today's prices";
       return `<tr><td><span class="ov-sw" style="background:${color}"></span>${esc(a.account)}</td><td class="num${a.kind === "debt" ? " nw-debt" : ""}">${esc(a.kind === "debt" ? `−${money(a.balance)}` : money(a.balance))}</td><td class="num ${changeCls}">${esc(change)}</td><td>${esc(a.type)}</td><td>${esc(asOf)}</td></tr>`;
     })
     .join("");
@@ -472,7 +470,7 @@ export function renderNetWorth(): void {
       <div class="mk-tablewrap"><table class="mk-table nw-table">
         <thead><tr><th>Account</th><th class="num">Balance</th><th class="num">vs last month</th><th>Type</th><th>As of</th></tr></thead>
         <tbody>${tableRows}</tbody>
-        <tfoot><tr><td>Net worth</td><td class="num">${esc(money(cur.net))}</td><td class="num ${prev ? cls(cur.net - prev.net) : ""}">${prev ? esc(signed(cur.net - prev.net)) : "–"}</td><td></td><td></td></tr></tfoot>
+        <tfoot><tr><td>Net worth</td><td class="num">${esc(money(cur.net))}</td><td class="num ${prev ? cls(cur.net - prev.net) : ""}">${prev ? esc(signedMoney(cur.net - prev.net)) : "–"}</td><td></td><td></td></tr></tfoot>
       </table></div>
     </section>
 

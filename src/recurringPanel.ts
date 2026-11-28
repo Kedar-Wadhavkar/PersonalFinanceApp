@@ -17,7 +17,7 @@ The rules live in analyzer.ts.
 ========================================================================= */
 
 /** Anomalies shown before "and N more". */
-export const MAX_ANOMALIES = 8;
+const MAX_ANOMALIES = 8;
 
 const FREQ_TEXT = { monthly: "Monthly", annual: "Yearly" } as const;
 

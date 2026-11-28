@@ -62,17 +62,17 @@ let lineCategories: string[] = [];
 /* ------------ Dates ------------ */
 
 // "2026-10-22" -> milliseconds (UTC midnight)
-export const isoMs = (iso: string): number => Date.UTC(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +iso.slice(8, 10));
+const isoMs = (iso: string): number => Date.UTC(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +iso.slice(8, 10));
 
 // Month number counted from year 0: year * 12 + month (0 = January)
-export const monthOf = (t: number): number => {
+const monthOf = (t: number): number => {
   const d = new Date(t);
   return d.getUTCFullYear() * 12 + d.getUTCMonth();
 };
-export const monthStartMs = (m: number): number => Date.UTC(Math.floor(m / 12), m % 12, 1);
+const monthStartMs = (m: number): number => Date.UTC(Math.floor(m / 12), m % 12, 1);
 
 // "22 Oct"
-export const dayText = (t: number): string => {
+const dayText = (t: number): string => {
   const d = new Date(t);
   return `${d.getUTCDate()} ${CONFIG.months[d.getUTCMonth()]}`;
 };

@@ -86,6 +86,7 @@ export async function unzipXlsx(buf: ArrayBuffer): Promise<Record<string, Uint8A
   const count = u16(view, eocd + 10); // number of files in the ZIP
   let pos = u32(view, eocd + 16); // where the file list starts
   const files: Record<string, Uint8Array> = {};
+  const inflating: Promise<void>[] = [];
 
   for (let n = 0; n < count; n++) {
     if (u32(view, pos) !== 0x02014b50) throw Error("Invalid ZIP directory");
@@ -105,20 +106,25 @@ export async function unzipXlsx(buf: ArrayBuffer): Promise<Record<string, Uint8A
     const localNameLen = u16(view, localOffset + 26);
     const localExtraLen = u16(view, localOffset + 28);
     const dataStart = localOffset + 30 + localNameLen + localExtraLen;
-    let raw = bytes.subarray(dataStart, dataStart + size);
+    const raw = bytes.subarray(dataStart, dataStart + size);
 
     if (method === 8) {
-      // Compressed: let the browser inflate it
+      // Compressed: let the browser inflate it (all files at the same time)
       const stream = new Blob([raw as Uint8Array<ArrayBuffer>])
         .stream()
         .pipeThrough(new DecompressionStream("deflate-raw"));
-      raw = new Uint8Array(await new Response(stream).arrayBuffer());
+      inflating.push(
+        new Response(stream).arrayBuffer().then((out) => {
+          files[name] = new Uint8Array(out);
+        }),
+      );
     } else if (method !== 0) {
       throw Error("Unsupported ZIP compression");
+    } else {
+      files[name] = raw;
     }
-
-    files[name] = raw;
   }
+  await Promise.all(inflating);
   return files;
 }
 
