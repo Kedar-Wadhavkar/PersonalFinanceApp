@@ -156,7 +156,7 @@ export function project(start: StartPoint, s: Scenario): ProjectionPoint[] {
 
 /* ------------ Simulator state and drawing ------------ */
 
-export const PERIODS = [1, 3, 5, 10, 20];
+const PERIODS = [1, 3, 5, 10, 20];
 
 export const simState: {
   cut: number; // percent, 0–50
@@ -185,13 +185,13 @@ export interface SimInput {
   xirr: number | null;
 }
 
-export function simCategories(expense: Transaction[]): string[] {
+function simCategories(expense: Transaction[]): string[] {
   const totals = new Map<string, number>();
   for (const r of expense) totals.set(r.Category, (totals.get(r.Category) || 0) + r.Amount);
   return [...totals.entries()].sort((a, b) => b[1] - a[1]).map(([c]) => c);
 }
 
-export function discretionarySet(categories: string[]): Set<string> {
+function discretionarySet(categories: string[]): Set<string> {
   if (!simState.discretionary) simState.discretionary = new Set(categories.filter(isDiscretionary));
   return simState.discretionary;
 }
@@ -219,7 +219,6 @@ export function simProjections(h: History, start: StartPoint, opts: { cut: numbe
 }
 
 const pctText = (v: number | null) => (v === null ? "–" : `${Math.round(v * 100)}%`);
-const signed = (v: number) => signedMoney(v);
 
 function sliderMax(h: History): number {
   const top = Math.max(h.income * 0.5, 5000);
@@ -302,7 +301,7 @@ export function simOutputHtml(input: SimInput): string {
   const label = `${simState.years} year${simState.years === 1 ? "" : "s"}`;
 
   const cards = [
-    { l: `Net worth in ${label}`, v: money(end.net), s: `${signed(end.net - baseEnd.net)} vs your current path`, c: moneySign(end.net - baseEnd.net) < 0 ? "ov-neg" : "ov-pos" },
+    { l: `Net worth in ${label}`, v: money(end.net), s: `${signedMoney(end.net - baseEnd.net)} vs your current path`, c: moneySign(end.net - baseEnd.net) < 0 ? "ov-neg" : "ov-pos" },
     { l: "Saved a month", v: money(surplus), s: `Savings rate ${pctText(rate)} (now ${pctText(h.savingsRate)})`, c: moneySign(surplus) < 0 ? "ov-neg" : "" },
     { l: "Returns earned", v: money(end.growth), s: `On ${money(input.start.invested + end.contributed)} invested`, c: "" },
     { l: "Cash at the end", v: money(end.cash), s: lowCash ? `Runs below zero in ${Math.ceil(lowCash.k / 12)} yr: investing more than you save` : "Savings not invested", c: moneySign(end.cash) < 0 ? "ov-neg" : "" },
@@ -356,7 +355,7 @@ export function simOutputHtml(input: SimInput): string {
         .map((yy) => {
           const a = scenario[yy * 12]![key];
           const b = baseline[yy * 12]![key];
-          return `<tr><td>${yy} yr (${yearLabel(yy)})</td><td class="num">${esc(money(a))}</td><td class="num">${esc(money(b))}</td><td class="num ${moneySign(a - b) < 0 ? "ov-neg" : "ov-pos"}">${esc(signed(a - b))}</td></tr>`;
+          return `<tr><td>${yy} yr (${yearLabel(yy)})</td><td class="num">${esc(money(a))}</td><td class="num">${esc(money(b))}</td><td class="num ${moneySign(a - b) < 0 ? "ov-neg" : "ov-pos"}">${esc(signedMoney(a - b))}</td></tr>`;
         })
         .join("")}</tbody>
     </table></div>

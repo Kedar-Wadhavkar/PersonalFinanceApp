@@ -17,7 +17,7 @@ The charts, filters and insights panel are hidden meanwhile (CSS:
 const LOCK_ICON =
   '<svg class="lock-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 0 1 8 0v4"></path></svg>';
 
-export const PRIVACY_POINTS = [
+const PRIVACY_POINTS = [
   "Your files are read by this page, inside your browser.",
   "Nothing is uploaded or sent to a server. The published site is not even allowed to connect to the internet once it has loaded.",
   "Nothing is saved. Refresh or close the tab and the data is gone.",
@@ -63,7 +63,7 @@ function noRowsHtml(): string {
     </div>`;
 }
 
-export function anyDataLoaded(): boolean {
+function anyDataLoaded(): boolean {
   return MODULE_KEYS.some((k) => (moduleData[k]?.records.length ?? 0) > 0) || hasMarketData() || hasAccountsData();
 }
 

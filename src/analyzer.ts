@@ -109,7 +109,7 @@ export const DEFAULT_OPTIONS: AnalyzerOptions = {
 };
 
 /** Day ranges that count as one interval of each kind. */
-export const INTERVALS: Record<Frequency, { min: number; max: number; perYear: number }> = {
+const INTERVALS: Record<Frequency, { min: number; max: number; perYear: number }> = {
   monthly: { min: 25, max: 35, perYear: 12 },
   annual: { min: 335, max: 395, perYear: 1 },
 };

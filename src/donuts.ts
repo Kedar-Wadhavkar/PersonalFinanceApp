@@ -155,7 +155,7 @@ const DONUT_SIZE = { width: 200, height: 104, cx: 100, cy: 100, outer: 92, inner
 
 // Point on a circle of radius r at fraction t of the half circle
 // (t = 0: left end, t = 0.5: top, t = 1: right end)
-export function arcPoint(r: number, t: number): [number, number] {
+function arcPoint(r: number, t: number): [number, number] {
   const angle = Math.PI * (1 - t);
   const { cx, cy } = DONUT_SIZE;
   return [cx + r * Math.cos(angle), cy - r * Math.sin(angle)];
@@ -163,7 +163,7 @@ export function arcPoint(r: number, t: number): [number, number] {
 
 // SVG path of the ring piece from fraction t0 to t1 (left -> right over
 // the top). Never more than half a circle, so the "large arc" flag is 0.
-export function ringPath(t0: number, t1: number): string {
+function ringPath(t0: number, t1: number): string {
   const { outer, inner } = DONUT_SIZE;
   const f = (n: number) => n.toFixed(2);
   const [x0, y0] = arcPoint(outer, t0);

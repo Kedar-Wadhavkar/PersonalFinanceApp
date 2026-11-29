@@ -86,27 +86,7 @@ header {
   color: #94a3b8;
 }
 
-/* Currency choice, Settings button and Load Excel, on the right of the header */
-.head-actions {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 8px;
-}
-
-.head-btn {
-  padding: 9px 11px;
-  border: 1px solid #475569;
-  border-radius: 8px;
-  background: #1e293b;
-  color: #fff;
-  font: inherit;
-  font-size: 12px;
-  line-height: 1.25;
-}
-
-/* Currency choice: round buttons with the currency symbol (settings.js) */
+/* Currency choice: round buttons with the currency symbol (settings.ts) */
 .currency-radios {
   display: flex;
   gap: 4px;
@@ -231,7 +211,7 @@ header {
   flex-wrap: wrap;
 }
 
-/* One filter: caption above its dropdown button (drawn by filterGroup.js) */
+/* One filter: caption above its dropdown button (drawn by filterGroup.ts) */
 .field-label {
   display: block;
 }
@@ -378,7 +358,6 @@ input:focus-visible {
 
 .kpi b {
   display: block;
-  font-size: 24px;
   margin-top: 8px;
   overflow-wrap: anywhere;
 }
@@ -417,7 +396,7 @@ input:focus-visible {
 
 .bars {
   --cols: 12;
-  --axis: 48px; /* = CONFIG.chartAxisWidth in config.js */
+  --axis: 48px; /* = CONFIG.chartAxisWidth in config.ts */
   flex: 1;
   min-height: 0;
   margin-top: 10px;
@@ -436,7 +415,7 @@ input:focus-visible {
   flex: 1;
 }
 
-/* Area under the curve (see drawArea in dashboard.js). Stacking order,
+/* Area under the curve (see drawArea in dashboard.ts). Stacking order,
    bottom to top: fill (0) -> bars (1) -> line + dots (2) -> left axis (3).
    pointer-events: none lets clicks and hover reach the bars. */
 .bar-area {
@@ -652,7 +631,7 @@ td {
 }
 
 /* Every row is one line tall (long text is cut with "..."), because the
-   table only draws the rows in view and needs a fixed row height (table.js) */
+   table only draws the rows in view and needs a fixed row height (table.ts) */
 td {
   line-height: 18px;
   white-space: nowrap;
@@ -891,7 +870,7 @@ th[data-dir="desc"] .sortarrow::after {
 
 /* -------- 9. Comparison sections and charts -------- */
 
-/* Spending trend (lineChart.js): controls, chart, tooltip and legend */
+/* Spending trend (lineChart.ts): controls, chart, tooltip and legend */
 .lc-normalize {
   display: flex;
   align-items: center;
@@ -910,18 +889,6 @@ th[data-dir="desc"] .sortarrow::after {
   flex-wrap: wrap;
   gap: 4px;
   margin-left: auto; /* time frames at the far right */
-}
-
-.lc-range {
-  padding: 9px 11px; /* same height as the dropdown and Reset buttons (35px) */
-  border-radius: 16px;
-  color: #475569;
-}
-
-.lc-range[aria-pressed="true"] {
-  background: #2563eb;
-  border-color: #2563eb;
-  color: #fff;
 }
 
 /* Colour dot in the hover box of the trend chart */
@@ -967,7 +934,7 @@ th[data-dir="desc"] .sortarrow::after {
 }
 
 /* Chart = value axis on the left (stays in place) + the bars, which scroll
-   sideways inside .chart-scroll (drawn by charts.js) */
+   sideways inside .chart-scroll (drawn by charts.ts) */
 .chart-box {
   display: flex;
   margin-top: var(--chart-gap-top);
@@ -1070,7 +1037,7 @@ th[data-dir="desc"] .sortarrow::after {
 /* The filter row is sticky like the calendar's (.sticky-filters, 9b) */
 
 /* Rows of donuts. --donut-cols per row: 4, or 2 on phones (section 10);
-   donuts.js reads it to find the last row, centred like the calendar. */
+   donuts.ts reads it to find the last row, centred like the calendar. */
 .donut-row {
   --donut-cols: 4;
   --donut-gap: 14px;
@@ -1178,7 +1145,7 @@ th[data-dir="desc"] .sortarrow::after {
 }
 
 /* Rows of month grids. --heat-cols: months per row: 6 on desktop, fewer on
-   smaller screens (section 10); heatmap.js reads it to find the last row.
+   smaller screens (section 10); heatmap.ts reads it to find the last row.
    Rows are centred, so a few months (or a half-full last row) sit in the
    middle. Every month keeps the width it has in a full row. */
 .heat-months {
@@ -1442,10 +1409,6 @@ button.heat-day:hover {
     --heat-cols: 3;
   }
 
-  .kpis {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
   .graphs4 {
     grid-template-columns: 1fr;
   }
@@ -1586,14 +1549,6 @@ button.heat-day:hover {
     font-size: 12px;
   }
 
-  .kpis {
-    gap: 9px;
-  }
-
-  .kpi b {
-    font-size: 20px;
-  }
-
   .graphs4 {
     gap: 12px;
   }
@@ -1644,14 +1599,6 @@ button.heat-day:hover {
 @media (max-width: 420px) {
   .heat-months {
     --heat-cols: 2;
-  }
-
-  .kpi {
-    padding: 11px;
-  }
-
-  .kpi b {
-    font-size: 18px;
   }
 
   .head .small {
@@ -2011,12 +1958,8 @@ main section[id] {
 /* Tablet and phone: the bar becomes a band across the top that scrolls
    away with the page; modules and sections scroll sideways */
 @media (max-width: 800px) {
-  .app {
-    display: block;
-  }
 
   .side {
-    position: static;
     height: auto;
     border-right: 0;
     border-bottom: 1px solid #dbe2ea;
@@ -2058,7 +2001,6 @@ main section[id] {
 
   /* Settings stays reachable: a button under the module row */
   .side-bottom {
-    padding: 0 12px 8px;
     border-top: 0;
   }
 
@@ -2068,7 +2010,7 @@ main section[id] {
 }
 
 /* =========================================================================
- 13. Insights panel (right column, insights.js)
+ 13. Insights panel (right column, insights.ts)
  Like the side bar: stays in place while the page scrolls; scrolls on
  its own when taller than the screen.
 ========================================================================= */
@@ -2306,7 +2248,7 @@ main section[id] {
 }
 
 /* =========================================================================
- 14. Overview page (overview.js)
+ 14. Overview page (overview.ts)
  Income and Expense combined. Takes the page column AND the insights
  panel's column; the module page, the panel and "On this page" are hidden.
 ========================================================================= */
@@ -2352,16 +2294,13 @@ main.wrap[hidden] {
 /* Month / Year switch */
 .ov-period {
   display: inline-flex;
-  padding: 3px;
   border: 1px solid #dbe2ea;
-  border-radius: 8px;
   background: #f1f5f9;
 }
 
 .ov-period button {
   border: 0;
   background: transparent;
-  padding: 6px 16px;
   border-radius: 6px;
   font: inherit;
   font-weight: 500;
@@ -2645,16 +2584,9 @@ main.wrap[hidden] {
 }
 
 @media (max-width: 800px) {
-  .app.is-wide > main.ov-page {
-    order: 2;
-  }
-
-  .ov-kpis {
-    grid-template-columns: 1fr 1fr;
-  }
 }
 
-/* Overview cards (own class: dashboard.js walks every .kpi) */
+/* Overview cards (own class: dashboard.ts walks every .kpi) */
 .ov-kpis {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
@@ -2675,8 +2607,6 @@ main.wrap[hidden] {
 
 .ov-kpi b {
   display: block;
-  font-size: 24px;
-  margin: 8px 0 4px;
   overflow-wrap: anywhere;
 }
 
@@ -2687,7 +2617,7 @@ main.wrap[hidden] {
 }
 
 /* =========================================================================
- 15. Market page (market.js)
+ 15. Market page (market.ts)
 ========================================================================= */
 
 .mk-kpis {
@@ -2707,11 +2637,6 @@ main.wrap[hidden] {
 
 .mk-neg {
   color: #b45309;
-}
-
-/* Year buttons may be many: let them wrap */
-.mk-years {
-  flex-wrap: wrap;
 }
 
 /* Two cards side by side (the Market page uses the room on wide screens) */
@@ -2852,31 +2777,6 @@ main.wrap[hidden] {
   color: #2563eb;
   text-decoration: underline;
   cursor: pointer;
-}
-
-/* Category chips */
-.mk-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin: 12px 0 4px;
-}
-
-.mk-chip {
-  border: 1px solid #dbe2ea;
-  background: #fff;
-  border-radius: 999px;
-  padding: 4px 12px;
-  font: inherit;
-  font-size: 13px;
-  color: #334155;
-  cursor: pointer;
-}
-
-.mk-chip.on {
-  background: #0f172a;
-  border-color: #0f172a;
-  color: #fff;
 }
 
 /* Treemap */
@@ -3145,17 +3045,6 @@ main.wrap[hidden] {
 
 .subcard .graphtitle b {
   font-size: 14px;
-}
-
-.kpi-label {
-  font-weight: 500;
-  color: #475569;
-}
-
-.kpi b {
-  font-size: 26px;
-  letter-spacing: -0.01em;
-  font-variant-numeric: tabular-nums;
 }
 
 /* Transactions: amounts right-aligned with even digit widths */
@@ -3955,21 +3844,7 @@ main.wrap[hidden] {
 
 .sim-chip {
   font: inherit;
-  font-size: 13px;
-  min-height: 32px;
-  padding: 4px 12px;
-  border: 1px solid #cbd5e1;
-  border-radius: 16px;
-  background: #ffffff;
-  color: #334155;
   cursor: pointer;
-}
-
-.sim-chip[aria-pressed="true"] {
-  background: #f0fdfa;
-  border-color: #0f766e;
-  color: #115e59;
-  font-weight: 500;
 }
 
 .sim-out {
@@ -4101,7 +3976,6 @@ main.wrap[hidden] {
 
 /* Chips */
 .lc-range,
-.mk-chip,
 .sim-chip {
   display: inline-flex;
   align-items: center;
@@ -4117,13 +3991,11 @@ main.wrap[hidden] {
 }
 
 .lc-range:hover,
-.mk-chip:hover,
 .sim-chip:hover {
   background: #f8fafc;
 }
 
 .lc-range[aria-pressed="true"],
-.mk-chip.on,
 .sim-chip[aria-pressed="true"] {
   background: var(--ctl-on-bg);
   border-color: var(--ctl-on-border);

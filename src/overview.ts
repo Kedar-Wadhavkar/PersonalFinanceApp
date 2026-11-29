@@ -37,7 +37,7 @@ export const shortMonth = (i: number): string => `${CONFIG.months[i % 12]} ${Str
 const pctText = (v: number): string => `${Math.round(v)}%`;
 
 // Records of one module in the chosen currency
-export function overviewRecords(key: ModuleKey): Transaction[] {
+function overviewRecords(key: ModuleKey): Transaction[] {
   return (moduleData[key]?.records || []).filter((r) => r.Currency === activeCurrency);
 }
 
