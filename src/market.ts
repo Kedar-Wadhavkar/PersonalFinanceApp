@@ -15,6 +15,9 @@ import type {
   SheetMatrix,
 } from "./types";
 import { createMultiSelect, type MultiSelect } from "./multiselect";
+import { drawInsights, handleInsightClick, insights, insightsHtml } from "./marketInsights";
+import { latestPrice } from "./portfolio";
+import { getPrices, loadPrices } from "./prices";
 import { $, NO_DATA_HTML, emptyCardHtml, wireMultiToggles, esc, money, moneyShort, moneySign, setMoneyCurrency, signedMoney, todayIso } from "./utils";
 
 /* =========================================================================
@@ -324,6 +327,8 @@ const mkPriceFmt = (): Intl.NumberFormat =>
     maximumFractionDigits: 2,
   });
 let mkPrice: (n: number) => string = (n) => String(n);
+/** A unit price in the page's money format (two decimals) */
+export const mkPriceText = (n: number): string => mkPrice(n);
 export const mkPct = (v: number | null | undefined, digits = 1): string => {
   if (v === null || v === undefined) return "–";
   const text = (v * 100).toFixed(digits);
@@ -377,7 +382,8 @@ function renderMarket(): void {
     <div class="mk-pair">
       <section class="card mk-fixed" id="mkHistory">${mkHistoryHtml()}</section>
       <section class="card mk-fixed" id="mkDividends">${mkDividendsHtml()}</section>
-    </div>`;
+    </div>
+    <div id="piBlock">${insightsHtml(!getPrices())}</div>`;
   mkSetupInst(mkTreeInst, drawMkTree);
   mkSetupInst(mkBarsInst, drawMkBars);
   setupMkCalendar();
@@ -386,6 +392,17 @@ function renderMarket(): void {
   setupMkDividends();
   drawMkTree();
   drawMkBars();
+  drawInsights();
+  // Daily prices load once, the first time the page is shown
+  if (!getPrices()) {
+    void loadPrices().then(() => {
+      if (activePage !== "market" || !marketData || !document.getElementById("piBlock")) return;
+      $("mkBody").querySelector(".mk-kpis")!.outerHTML = mkCards(marketSummary()).replace(/<div class="small mk-foot">[\s\S]*$/, "");
+      $("piBlock").innerHTML = insightsHtml(false);
+      drawInsights();
+      drawMkHistory();
+    });
+  }
 }
 
 function mkCards(s: MarketSummary): string {
@@ -403,7 +420,18 @@ function mkCards(s: MarketSummary): string {
     },
     { label: "XIRR", value: s.xirr === null ? "–" : mkPct(s.xirr), sub: "Yearly return of all orders", cls: mkPctCls(s.xirr || 0) },
   ];
-  if (s.bench) {
+  const daily = insights();
+  const lastDay = daily?.daily.points[daily.daily.points.length - 1];
+  if (lastDay && lastDay.nifty !== null) {
+    const diff = lastDay.value - lastDay.nifty;
+    cards.push({
+      label: "Same money in Nifty 50",
+      value: money(lastDay.nifty),
+      sub: `${diff >= 0 ? "You are ahead by" : "You are behind by"} ${money(Math.abs(diff))}`,
+      cls: "",
+      title: `Every buy and sell repeated in NIFTY50 on the same day, valued at the close of ${mkDate(lastDay.d)} (both sides at that day's closing prices)`,
+    });
+  } else if (s.bench) {
     const diff = s.current - s.bench.value;
     cards.push({
       label: "Same money in Nifty 50",
@@ -1019,6 +1047,14 @@ function drawMkHistory(): void {
     if (prev) change.set(o, o.price / prev.price - 1);
     prev = o;
   }
+  // Price now vs the price of each order (latest price: LTP, else the last daily close)
+  const prices = getPrices();
+  const now = prices ? latestPrice(prices, name, data().info.get(name)?.ltp ?? null) : (data().info.get(name)?.ltp ?? null);
+  const since = (o: MarketOrder): string => {
+    if (now === null || !o.price) return "<td></td>";
+    const c = now / o.price - 1;
+    return `<td class="num ${mkPctCls(c)}">${esc(mkSignPct(c))}</td>`;
+  };
 
   // Table grouped by year: newest year open, the others folded until opened
   const byYear = new Map<string, MarketOrder[]>();
@@ -1032,7 +1068,8 @@ function drawMkHistory(): void {
     const buys = arr.filter((o) => o.type === "Buy");
     const qty = buys.reduce((t, o) => t + o.units, 0);
     const val = buys.reduce((t, o) => t + o.value, 0);
-    return `<td class="num">${esc(mkQty(qty))}</td><td class="num">${qty ? esc(mkPrice(val / qty)) : "–"}</td><td></td>`;
+    const since = now !== null && qty ? now / (val / qty) - 1 : null;
+    return `<td class="num">${esc(mkQty(qty))}</td><td class="num">${qty ? esc(mkPrice(val / qty)) : "–"}</td><td></td><td class="num ${since === null ? "" : mkPctCls(since)}">${since === null ? "" : esc(mkSignPct(since))}</td>`;
   };
   let rowsHtml = "";
   for (const [y, arr] of byYear) {
@@ -1042,14 +1079,14 @@ function drawMkHistory(): void {
       rowsHtml += arr
         .map((o) => {
           const c = change.get(o);
-          return `<tr><td class="mk-hchild">${esc(mkDate(o.date))}${o.type === "Sell" ? ' <span class="mk-selltag">Sell</span>' : ""}</td><td class="num">${esc(mkQty(o.units))}</td><td class="num">${esc(mkPrice(o.price))}</td><td class="num ${c === undefined ? "" : c > 0 ? "mk-dear" : "mk-cheap"}">${c === undefined ? "" : esc(mkSignPct(c).replace("+", ""))}</td></tr>`;
+          return `<tr><td class="mk-hchild">${esc(mkDate(o.date))}${o.type === "Sell" ? ' <span class="mk-selltag">Sell</span>' : ""}</td><td class="num">${esc(mkQty(o.units))}</td><td class="num">${esc(mkPrice(o.price))}</td><td class="num ${c === undefined ? "" : c > 0 ? "mk-dear" : "mk-cheap"}">${c === undefined ? "" : esc(mkSignPct(c).replace("+", ""))}</td>${since(o)}</tr>`;
         })
         .join("");
     }
   }
   box.innerHTML = `<div class="mk-hchart">${mkHistoryChart(list)}</div>
     <div class="mk-scroll"><table class="mk-table mk-htable-sticky">
-      <thead><tr><th>Date</th><th class="num">Qty</th><th class="num">Unit avg</th><th class="num">vs last buy</th></tr>
+      <thead><tr><th>Date</th><th class="num">Qty</th><th class="num">Unit avg</th><th class="num">vs last buy</th><th class="num" title="Price now (LTP, else the last daily close) vs the price of the order">Since then</th></tr>
         <tr class="mk-pin mk-h-total"><th>${esc(name)}</th>${sums(list).replace(/<td/g, "<th").replace(/<\/td>/g, "</th>")}</tr></thead>
       <tbody>${rowsHtml}</tbody>
     </table></div>`;
@@ -1297,6 +1334,7 @@ export function setupMarket(): void {
   body.addEventListener("click", (e) => {
     // A click anywhere in a table heading cell sorts (not only on its text)
     const target = e.target as Element;
+    if (handleInsightClick(target)) return;
     const t = target.closest<HTMLElement>("th[data-sort]") ?? target.closest<HTMLElement>("button, tr[data-holding]");
     if (!t) return;
     const d = t.dataset;
@@ -1338,6 +1376,9 @@ export function setupMarket(): void {
   window.addEventListener("resize", () => {
     if (activePage !== "market" || !marketData) return;
     clearTimeout(timer);
-    timer = setTimeout(() => mkLayoutTreemap(marketSummary()), 150);
+    timer = setTimeout(() => {
+      mkLayoutTreemap(marketSummary());
+      drawInsights();
+    }, 150);
   });
 }

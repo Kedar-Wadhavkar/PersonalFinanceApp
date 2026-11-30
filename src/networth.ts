@@ -3,7 +3,9 @@ import { simHtml, simOutputHtml, simOutputs, simState, type SimInput } from "./f
 import { excelDate, normalizeCurrency, parseAmount } from "./cellValues";
 import { monthIndex, monthName, totalsByMonth } from "./insights";
 import { getMarketData, marketSummary, mkDate, mkFindHeader } from "./market";
+import { marketValueOn } from "./marketInsights";
 import { moduleData } from "./modules";
+import { getPrices, loadPrices } from "./prices";
 import { activePage, shortMonth, showPage } from "./overview";
 import { currencySymbol } from "./settings";
 import { activeCurrency, setActiveCurrency } from "./state";
@@ -32,8 +34,9 @@ Reads two things:
     Type Loan / Card (credit card, mortgage, debt ...) is a debt: its
     balance is what is owed and is subtracted, whatever its sign.
   - the market file (market.ts), as one more asset. Its value at today's
-    prices is used for the current month; earlier months use the amount
-    invested at that month's end, because the file has no price history.
+    prices is used for the current month; earlier months use its value at
+    that month's last daily close (data/prices, see prices.ts), or, for a
+    month the daily prices do not cover, the amount invested then.
 
 Income − expenses of each month (Income and Expense sheets, same currency)
 shows how much of a month's change came from saving.
@@ -141,7 +144,7 @@ export function monthEnd(m: number): string {
 export interface NetWorthInput {
   entries: AccountEntry[];
   /** Market file, only when it is in this currency */
-  market?: { orders: MarketOrder[]; current: number } | null;
+  market?: { orders: MarketOrder[]; current: number; valueAt?: (iso: string) => number | null } | null;
   /** Income − expenses per month index; null without both sheets */
   saved?: Map<number, number> | null;
   /** "YYYY-MM-DD" */
@@ -190,8 +193,9 @@ export function netWorthMonths({ entries, market, saved, today }: NetWorthInput)
     let marketAtCost = false;
     if (marketOn && market.orders[0]!.date <= end) {
       const live = m >= nowM;
-      marketAtCost = !live;
-      const value = live ? market.current : marketCostAt(market.orders, end);
+      const real = live ? null : (market.valueAt?.(end) ?? null);
+      marketAtCost = !live && real === null;
+      const value = live ? market.current : (real ?? marketCostAt(market.orders, end));
       accounts.push({ account: "Market holdings", type: "Market", kind: "asset", group: "market", balance: value, asOf: live ? today : end });
     }
     const sum = (g: NetWorthGroup) => roundCents(accounts.filter((a) => a.group === g).reduce((s, a) => s + a.balance, 0));
@@ -231,7 +235,7 @@ function nwCurrencies(): string[] {
 export function netWorthData(): NetWorthMonth[] {
   const entries = (accountsData?.entries || []).filter((e) => e.currency === activeCurrency);
   const md = getMarketData();
-  const market = md && activeCurrency === CONFIG.currency ? { orders: md.orders, current: marketSummary().current } : null;
+  const market = md && activeCurrency === CONFIG.currency ? { orders: md.orders, current: marketSummary().current, valueAt: marketValueOn } : null;
   const inc = (moduleData.income?.records || []).filter((r) => r.Currency === activeCurrency);
   const exp = (moduleData.expense?.records || []).filter((r) => r.Currency === activeCurrency);
   let saved: Map<number, number> | null = null;
@@ -294,6 +298,8 @@ function simSectionHtml(months: NetWorthMonth[]): string {
 
 export function renderNetWorth(): void {
   if (activePage !== "networth") return;
+  // Past months of the market use the daily prices: load them once, then redraw
+  if (getMarketData() && !getPrices()) void loadPrices().then((t) => t && renderNetWorth());
   const body = $("nwBody");
   const months = netWorthData();
   if (!months.length) {
@@ -370,7 +376,7 @@ export function renderNetWorth(): void {
     .map(([n, c]) => `<span><span class="ov-sw" style="background:${c}"></span>${esc(n!)}</span>`)
     .join("");
   const costNote = shown.some((x) => x.marketAtCost)
-    ? '<div class="small nw-note">Market: value at today\'s prices for the current month; earlier months use the amount invested at that month\'s end, because the market file has no price history.</div>'
+    ? '<div class="small nw-note">Market: value at today\'s prices for the current month; months the daily prices do not cover use the amount invested at that month\'s end.</div>'
     : "";
 
   /* ---- What you own / owe ---- */
@@ -442,7 +448,7 @@ export function renderNetWorth(): void {
         change = moneySign(d) === 0 ? "no change" : signedMoney(d);
         changeCls = cls(good);
       } else if (prev) change = "new";
-      const asOf = a.group !== "market" ? mkDate(a.asOf) : cur.marketAtCost ? `at cost, ${mkDate(a.asOf)}` : "today's prices";
+      const asOf = a.group !== "market" ? mkDate(a.asOf) : cur.marketAtCost ? `at cost, ${mkDate(a.asOf)}` : a.asOf >= todayIso() ? "today's prices" : `closing prices, ${mkDate(a.asOf)}`;
       return `<tr><td><span class="ov-sw" style="background:${color}"></span>${esc(a.account)}</td><td class="num${a.kind === "debt" ? " nw-debt" : ""}">${esc(a.kind === "debt" ? `−${money(a.balance)}` : money(a.balance))}</td><td class="num ${changeCls}">${esc(change)}</td><td>${esc(a.type)}</td><td>${esc(asOf)}</td></tr>`;
     })
     .join("");

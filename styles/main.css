@@ -4159,3 +4159,171 @@ main.wrap[hidden] {
   font-weight: 700;
   border-bottom: 0;
 }
+
+/* =========================================================================
+ Market page: blocks that need daily prices (marketInsights.ts)
+ Same cards, tables, toggles and chart as the rest of the page; only the
+ small pieces below are new.
+========================================================================= */
+
+.pi-note {
+  margin: 14px 0 0;
+}
+
+/* Key figures of a block: label over value, as in the KPI cards */
+.pi-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px 16px;
+  margin-top: 12px;
+}
+
+.pi-stat {
+  min-width: 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: #f8fafc;
+}
+
+.pi-stat .small {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pi-stat b {
+  display: block;
+  font-size: 15px;
+}
+
+/* Full-width blocks: the stats sit in one row on a wide screen */
+#piBlock .pi-stats {
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+}
+
+/* Drawdown and contribution do not need the full height of the trend chart */
+#piBlock .pi-tablewrap {
+  max-height: 380px;
+}
+
+/* Tables of the paired blocks scroll inside, headings stay in view */
+.pi-tablewrap {
+  max-height: 360px;
+}
+
+.pi-tablewrap .mk-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: #f8fafc;
+}
+
+.pi-tablewrap .mk-table tfoot td {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  background: #f1f5f9;
+}
+
+#piNifty #piRanges {
+  margin-left: auto;
+}
+
+/* Month and correlation grids: small coloured cells */
+.pi-mgrid th,
+.pi-mgrid td {
+  padding: 6px 6px;
+  font-size: 12px;
+}
+
+.pi-mgrid .pi-cell {
+  min-width: 34px;
+  text-align: center;
+  color: #0f172a;
+}
+
+.pi-corr th,
+.pi-corr td:first-child {
+  max-width: 90px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pi-foot {
+  margin-top: 6px;
+}
+
+.pi-subtitle {
+  margin-top: 18px;
+}
+
+/* Contribution: bars to the left (loss) and right (gain) of the middle */
+.mk-table td.pi-hbar,
+.mk-table th.pi-hbar {
+  width: 45%;
+  min-width: 120px;
+}
+
+.pi-htrack {
+  position: relative;
+  display: block;
+  height: 12px;
+  border-radius: 3px;
+  background: linear-gradient(#cbd5e1, #cbd5e1) 50% 0 / 1px 100% no-repeat;
+}
+
+.pi-hfill {
+  position: absolute;
+  top: 1px;
+  bottom: 1px;
+  border-radius: 2px;
+}
+
+/* Buy timing: where the price sat between the 52-week low and high */
+.pi-rangecell {
+  white-space: nowrap;
+}
+
+.pi-range {
+  position: relative;
+  display: inline-block;
+  width: 70px;
+  height: 6px;
+  margin-right: 6px;
+  vertical-align: middle;
+  border-radius: 3px;
+  background: linear-gradient(90deg, #bbf7d0, #e2e8f0 50%, #fecaca);
+}
+
+.pi-range-dot {
+  position: absolute;
+  top: -3px;
+  width: 10px;
+  height: 10px;
+  margin-left: -5px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: #334155;
+  box-sizing: border-box;
+}
+
+/* Small labels next to a holding name (as .mk-selltag) */
+.pi-tag {
+  font-size: 11px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: #f1f5f9;
+  color: #475569;
+  white-space: nowrap;
+}
+
+.pi-tag-warn {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.pi-tag-good {
+  background: #ccfbf1;
+  color: #115e59;
+}
