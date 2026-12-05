@@ -1,4 +1,5 @@
 import { hasMarketData } from "./market";
+import { hasLoansData } from "./loans";
 import { hasAccountsData } from "./networth";
 import { MODULES, MODULE_KEYS, activeModule, moduleData } from "./modules";
 import { allRows } from "./state";
@@ -64,7 +65,7 @@ function noRowsHtml(): string {
 }
 
 function anyDataLoaded(): boolean {
-  return MODULE_KEYS.some((k) => (moduleData[k]?.records.length ?? 0) > 0) || hasMarketData() || hasAccountsData();
+  return MODULE_KEYS.some((k) => (moduleData[k]?.records.length ?? 0) > 0) || hasMarketData() || hasAccountsData() || hasLoansData();
 }
 
 /** Show or hide the empty state of the module page. Called by render(). */

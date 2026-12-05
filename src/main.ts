@@ -11,6 +11,7 @@ import { setupRecurring } from "./recurringPanel";
 import { renderLineChart, setupLineChartEvents } from "./lineChart";
 import { parseMarket, selectMarket, setMarketData, setupMarket, updateMarketCount } from "./market";
 import { resetSimulator } from "./forecast";
+import { parseLoans, selectLoans, setLoansData, setupLoans, updateLoansCount } from "./loans";
 import { nwState, parseAccounts, selectNetWorth, setAccountsData, setupNetWorth, updateNetWorthCount } from "./networth";
 import { canKeepFiles, pickFiles, readFiles, RefreshError, saveFiles, savedFiles, type KeptFile } from "./fileHandles";
 import { restoreFilters, snapshotFilters } from "./filterGroup";
@@ -67,9 +68,10 @@ async function loadFiles(files: File[], keep = false): Promise<boolean> {
     MODULE_KEYS.forEach((key) => (parsed[key] = parseMatrices(sheets, MODULES[key])));
     const market = parseMarket(sheets);
     const accounts = parseAccounts(sheets);
+    const loans = parseLoans(sheets);
     const total = MODULE_KEYS.reduce((n, key) => n + parsed[key].records.length, 0);
     const wasPage = activePage;
-    if (!total && !market && !accounts?.entries.length) {
+    if (!total && !market && !accounts?.entries.length && !loans?.loans.length) {
       const skippedAll = MODULE_KEYS.reduce((n, key) => n + parsed[key].skipped.count, 0);
       throw Error(
         skippedAll
@@ -86,6 +88,11 @@ async function loadFiles(files: File[], keep = false): Promise<boolean> {
       setAccountsData(accounts);
       if (!total) loadedFiles.finance = names;
     }
+    if (loans || total) {
+      // A finance workbook without Loans / Property sheets clears the old ones
+      setLoansData(loans);
+      if (!total && !accounts) loadedFiles.finance = names;
+    }
     if (market) {
       setMarketData(market);
       loadedFiles.market = names;
@@ -95,12 +102,14 @@ async function loadFiles(files: File[], keep = false): Promise<boolean> {
     $("fileName").title = shown;
     updateMarketCount();
     updateNetWorthCount();
+    updateLoansCount();
     if (!keep) resetSimulator();
 
     if (keep) {
       // Same page, same filters
       if (wasPage === "overview") selectOverview();
       else if (wasPage === "networth") selectNetWorth();
+      else if (wasPage === "loans") selectLoans();
       else if (wasPage === "market") selectMarket();
       else {
         const stay = parsed[activeModule].records.length;
@@ -119,7 +128,9 @@ async function loadFiles(files: File[], keep = false): Promise<boolean> {
       const stay = parsed[activeModule].records.length;
       selectModule(stay ? activeModule : MODULE_KEYS.find((k) => parsed[k].records.length)!);
     }
-    if (wasPage === "networth" || (accounts && !total && !market)) {
+    if (wasPage === "loans") {
+      selectLoans();
+    } else if (wasPage === "networth" || (accounts && !total && !market)) {
       // Stay on (or open) the Net worth page, at the newest month
       nwState.month = null;
       selectNetWorth();
@@ -327,6 +338,7 @@ setupRecurring();
 setupOverview();
 setupMarket();
 setupNetWorth();
+setupLoans();
 setupLineChartEvents();
 setupUpperSort();
 setupKpiSwitch();

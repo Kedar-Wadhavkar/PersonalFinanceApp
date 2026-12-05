@@ -4,6 +4,7 @@ import { excelDate, normalizeCurrency, parseAmount } from "./cellValues";
 import { monthIndex, monthName, totalsByMonth } from "./insights";
 import { getMarketData, marketSummary, mkDate, mkFindHeader } from "./market";
 import { marketValueOn } from "./marketInsights";
+import { loanEntriesFor, loansSheetNames } from "./loans";
 import { moduleData } from "./modules";
 import { getPrices, loadPrices } from "./prices";
 import { activePage, shortMonth, showPage } from "./overview";
@@ -227,13 +228,15 @@ export const nwState: { month: number | null } = { month: null };
 // Currencies the page can show: those of the accounts, plus the market's
 function nwCurrencies(): string[] {
   const list = [...new Set((accountsData?.entries || []).map((e) => e.currency))];
-  if (getMarketData() && !list.includes(CONFIG.currency)) list.push(CONFIG.currency);
+  if ((getMarketData() || loanEntriesFor(CONFIG.currency).length) && !list.includes(CONFIG.currency)) list.push(CONFIG.currency);
   return list;
 }
 
 /** Everything the page shows, in the chosen currency. */
 export function netWorthData(): NetWorthMonth[] {
-  const entries = (accountsData?.entries || []).filter((e) => e.currency === activeCurrency);
+  const entries = [...(accountsData?.entries || []).filter((e) => e.currency === activeCurrency), ...loanEntriesFor(activeCurrency)].sort((a, b) =>
+    a.date < b.date ? -1 : a.date > b.date ? 1 : 0,
+  );
   const md = getMarketData();
   const market = md && activeCurrency === CONFIG.currency ? { orders: md.orders, current: marketSummary().current, valueAt: marketValueOn } : null;
   const inc = (moduleData.income?.records || []).filter((r) => r.Currency === activeCurrency);
@@ -317,7 +320,8 @@ export function renderNetWorth(): void {
   const cur = at(nwState.month)!;
   const prev = at(cur.m - 1) || null;
   const nAccounts = cur.accounts.filter((a) => a.group !== "market").length;
-  const sources = [accountsData?.sheetNames.length ? `"${accountsData.sheetNames.join('", "')}" sheet` : "", getMarketData() && activeCurrency === CONFIG.currency ? "market file" : ""]
+  const sheetList = [...(accountsData?.sheetNames || []), ...(activeCurrency === CONFIG.currency ? loansSheetNames() : [])];
+  const sources = [sheetList.length ? `"${sheetList.join('", "')}" sheet${sheetList.length > 1 ? "s" : ""}` : "", getMarketData() && activeCurrency === CONFIG.currency ? "market file" : ""]
     .filter(Boolean)
     .join(" + ");
   $("nwSub").textContent = `${sources} · ${monthName(months[0]!.m)} to ${monthName(months[months.length - 1]!.m)}${accountsData?.skipped ? ` · ${accountsData.skipped} rows skipped (date, account or balance missing)` : ""}`;

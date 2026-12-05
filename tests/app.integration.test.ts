@@ -345,9 +345,16 @@ describe("the sample workbook shipped with the app", () => {
     expect(document.querySelectorAll("#tbody tr.vrow").length).toBeGreaterThan(0);
     click(document.querySelector(".side-item[data-page='networth']"));
     expect(visible("networthPage")).toBe(true);
-    expect(text("nwSub")).toContain('"Accounts" sheet');
+    expect(text("nwSub")).toContain('"Accounts", "Loans", "Property" sheets');
     expect(text("nwSub")).not.toContain("skipped");
     expect(document.querySelectorAll("#nwBody .nw-table tbody tr").length).toBeGreaterThan(5);
+    expect(text("nwBody")).toContain("Flat, Pune");
+    click(document.querySelector(".side-item[data-page='loans']"));
+    expect(visible("loansPage")).toBe(true);
+    expect(text("lnSub")).not.toContain("skipped");
+    expect(document.querySelectorAll("#lnBody .ln-table tbody tr")).toHaveLength(2);
+    expect(text("lnBody")).toContain("Closed Jul 2025");
+    expect(text("lnInsights")).toContain("Not a loan payment");
   });
 });
 

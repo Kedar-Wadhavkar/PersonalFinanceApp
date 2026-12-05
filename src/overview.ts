@@ -24,7 +24,7 @@ chosen in the side bar, and joins them on the calendar month of each record.
 
 // "page" shown: a module key ("expense", "income") or "overview"
 type PageKey = ModuleKey | WidePage;
-export type WidePage = "overview" | "market" | "networth";
+export type WidePage = "overview" | "market" | "networth" | "loans";
 export let activePage: PageKey = "expense";
 
 export const overviewState: { period: "month" | "year"; month: number | null } = {
@@ -379,7 +379,7 @@ export function overviewInsights(d: OverviewData, list: number[]): string {
 /* ------------ Switching pages ------------ */
 
 // Show a full-width page ("overview", "market", "networth") or, with null, the module pages
-const WIDE_PAGES: Record<WidePage, string> = { overview: "Overview", market: "Market", networth: "Net worth" };
+const WIDE_PAGES: Record<WidePage, string> = { overview: "Overview", market: "Market", networth: "Net worth", loans: "Loans" };
 export function showPage(page: WidePage | null): void {
   activePage = page || activeModule;
   document.querySelector(".app")!.classList.toggle("is-wide", !!page);

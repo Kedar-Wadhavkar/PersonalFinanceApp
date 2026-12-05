@@ -4327,3 +4327,186 @@ main.wrap[hidden] {
   background: #ccfbf1;
   color: #115e59;
 }
+
+/* =========================================================================
+ Loans page (loans.ts). Reuses the Overview cards (.ov-kpi), the Market
+ table (.mk-table), the Net worth lines (.nw-line, .nw-track) and the
+ Expense bars (.bars, .col-track, axis).
+========================================================================= */
+
+.app[data-page="loans"] .side-onpage-loans {
+  display: flex;
+}
+
+.side-onpage-loans {
+  display: none;
+}
+
+@media (max-width: 800px) {
+  .app[data-page="loans"] .side-onpage-loans {
+    display: none;
+  }
+}
+
+.app.module-empty .side-onpage-loans {
+  display: none;
+}
+
+.ln-kpis {
+  margin-bottom: 14px;
+}
+
+.ln-table td,
+.ln-table th {
+  white-space: nowrap;
+}
+
+.ln-pcell {
+  min-width: 120px;
+}
+
+.ln-pcell .nw-track {
+  display: inline-block;
+  width: 80px;
+  margin: 0 8px 0 0;
+  vertical-align: middle;
+}
+
+.ln-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 12px;
+}
+
+.ln-card {
+  min-width: 0;
+}
+
+.ln-head {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px;
+  font-size: 15px;
+  margin-bottom: 2px;
+}
+
+.ln-tag {
+  margin-left: auto;
+  font-size: 12px;
+  color: #475569;
+  background: #f1f5f9;
+  border-radius: 999px;
+  padding: 2px 8px;
+}
+
+.ln-progress {
+  margin-top: 10px;
+}
+
+/* Payments by month: the Expense bars, one stacked bar per month */
+.ln-bars {
+  --cols: var(--lncols);
+  min-height: 260px;
+  height: 290px;
+  padding-top: 20px; /* room for the amount over a cut bar */
+}
+
+@media (max-width: 700px) {
+  .ln-bars {
+    --cols: min(var(--lncols), 7);
+  }
+}
+
+.ln-track {
+  position: relative;
+}
+
+.ln-stack {
+  position: relative;
+  width: 16px;
+  max-width: 70%;
+  height: 100%;
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-start;
+}
+
+.ln-seg {
+  display: block;
+  width: 100%;
+  flex: none;
+}
+
+.ln-seg:last-child {
+  border-radius: 4px 4px 0 0;
+}
+
+.ln-cut .ln-seg:last-child {
+  border-top: 2px dashed #fff;
+}
+
+.ln-cutval {
+  position: absolute;
+  top: -14px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 10px;
+  line-height: 12px;
+  font-weight: 700;
+  color: #0f172a;
+  white-space: nowrap;
+}
+
+.ln-emi {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-top: 1.5px dashed #64748b;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.ln-emikey {
+  display: inline-block;
+  width: 16px;
+  margin-right: 5px;
+  vertical-align: middle;
+  border-top: 1.5px dashed #64748b;
+}
+
+/* Insights */
+.ln-insights {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.ln-insight {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  background: #f8fafc;
+  border-radius: 8px;
+  padding: 10px 12px;
+}
+
+.ln-insight b {
+  font-size: 16px;
+}
+
+.ln-list {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+  font-size: 12px;
+}
+
+.ln-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 3px 0;
+  border-top: 1px solid #e2e8f0;
+}
