@@ -1,6 +1,7 @@
 import { CONFIG } from "./config";
 import { rebuildAll } from "./rebuild";
 import { MODULES, activeModule, moduleData } from "./modules";
+import { renderInsurance } from "./insurance";
 import { renderLoans } from "./loans";
 import { nwState, renderNetWorth } from "./networth";
 import { activePage, overviewState, renderOverview } from "./overview";
@@ -120,6 +121,7 @@ export function setupSettings(): void {
       nwState.month = null;
       renderNetWorth();
     } else if (activePage === "loans") renderLoans();
+    else if (activePage === "insurance") renderInsurance();
     else rebuildAll();
   };
 }

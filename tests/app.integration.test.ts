@@ -355,6 +355,12 @@ describe("the sample workbook shipped with the app", () => {
     expect(document.querySelectorAll("#lnBody .ln-table tbody tr")).toHaveLength(2);
     expect(text("lnBody")).toContain("Closed Jul 2025");
     expect(text("lnInsights")).toContain("Not a loan payment");
+    click(document.querySelector(".side-item[data-page='insurance']"));
+    expect(visible("insurancePage")).toBe(true);
+    expect(text("inSub")).not.toContain("skipped");
+    expect(document.querySelectorAll("#inBody .in-table tbody tr")).toHaveLength(2);
+    expect(text("inBody")).toContain("Accidental disability");
+    expect(text("inInsights")).toContain("Not a premium");
   });
 });
 

@@ -4510,3 +4510,88 @@ main.wrap[hidden] {
   padding: 3px 0;
   border-top: 1px solid #e2e8f0;
 }
+
+/* =========================================================================
+ Insurance page (insurance.ts). Same pieces as the Loans page.
+========================================================================= */
+
+.app[data-page="insurance"] .side-onpage-insurance {
+  display: flex;
+}
+
+.side-onpage-insurance {
+  display: none;
+}
+
+@media (max-width: 800px) {
+  .app[data-page="insurance"] .side-onpage-insurance {
+    display: none;
+  }
+}
+
+.app.module-empty .side-onpage-insurance {
+  display: none;
+}
+
+.in-table td {
+  vertical-align: top;
+}
+
+.in-rider {
+  margin-top: 2px;
+  padding-left: 18px;
+  color: #475569;
+}
+
+.in-table td.num .in-rider {
+  padding-left: 0;
+}
+
+.in-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.in-bar-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.in-premiums {
+  min-height: 220px;
+  height: 230px;
+}
+
+.in-cmp {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 12px 0 8px;
+}
+
+.in-cmp-row {
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1fr) 96px;
+  gap: 10px;
+  align-items: center;
+  font-size: 14px;
+}
+
+.in-cmp-row .nw-track {
+  height: 12px;
+  margin: 0;
+}
+
+.in-cmp-row b {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 700px) {
+  .in-premiums {
+    --cols: 6 !important;
+  }
+}
