@@ -385,47 +385,6 @@ function premiumBars(s: InsuranceSummary): string {
   return `<div class="bars in-premiums" style="--cols:12;--axis:${axisW}px"><div class="axis-col yaxis"><div class="axis-plot">${axis}</div></div>${cols}<div class="axis-col filler"><div class="axis-plot"></div></div></div>`;
 }
 
-function lastYearIncome(today: string): number | null {
-  const inc = (moduleData.income?.records || []).filter((r) => r.Currency === CONFIG.currency);
-  if (!inc.length) return null;
-  const from = addMonths(today, -12);
-  const v = inc.filter((r) => r.Date > from && r.Date <= today).reduce((a, r) => a + r.Amount, 0);
-  return v > 0 ? v : null;
-}
-
-function insightsHtml(s: InsuranceSummary, lifeCover: number): string {
-  const items: string[] = [];
-  const add = (head: string, big: string, text: string, cls = "") =>
-    items.push(`<div class="ln-insight"><span class="small">${esc(head)}</span><b class="${cls}">${esc(big)}</b><span class="small">${esc(text)}</span></div>`);
-  const upcoming = s.policies.filter((x) => x.next && x.active).sort((a, b) => (a.next! < b.next! ? -1 : 1));
-  if (upcoming.length) {
-    const x = upcoming[0]!;
-    add("Next premium", mkDate(x.next!), `${money(x.p.premium)} for ${x.p.policy}.`);
-  }
-  for (const x of s.policies) {
-    if (x.missing) add(x.p.policy, `${plural(x.missing, "premium")} not found`, `due since ${mkDate(x.p.start)} with no Expense row holding "${x.p.keyword}"${x.p.category ? ` in ${x.p.category}` : ""}.`, NEG);
-    if (x.change) {
-      const up = x.change.to > x.change.from;
-      add(x.p.policy, `${up ? "+" : ""}${pct(x.change.to / x.change.from - 1)} last premium`, `went from ${money(x.change.from)} to ${money(x.change.to)}.`, up ? NEG : POS);
-    }
-    if (!x.p.keyword) add(x.p.policy, "No keyword", "Premiums paid can't be counted without a Keyword.");
-  }
-  const income = lastYearIncome(s.today);
-  if (lifeCover > 0 && income) add("Life cover vs income", `${Math.round((lifeCover / income) * 10) / 10}× yearly income`, `Life cover ÷ the last 12 months of the Income sheet (${L(income)}). A common rule of thumb is 10 to 15×.`);
-  if (s.untagged.length) {
-    const sum = s.untagged.reduce((a, p) => a + p.amount, 0);
-    const list = s.untagged
-      .slice(-5)
-      .map((p) => `<li><span>${esc(mkDate(p.date))} · ${esc(p.particular || "(no particulars)")}</span><b>${esc(money(p.amount))}</b></li>`)
-      .join("");
-    items.push(
-      `<div class="ln-insight"><span class="small">Not a premium</span><b>${esc(plural(s.untagged.length, "row"))} · ${esc(L(sum))}</b><span class="small">in the insurance categories without a policy keyword, so not counted${s.untagged.length > 5 ? ". Latest 5:" : ":"}</span><ul class="ln-list">${list}</ul></div>`,
-    );
-  }
-  for (const r of s.orphanRiders) add("Rider not linked", r.rider, `Its Policy "${r.policy}" doesn't match any policy name in the Policies table.`, NEG);
-  return items.length ? items.join("") : '<div class="small">Nothing to point out.</div>';
-}
-
 export function renderInsurance(): void {
   if (activePage !== "insurance") return;
   const body = $("inBody");
@@ -526,11 +485,6 @@ export function renderInsurance(): void {
       <div class="small">From each policy's start date and frequency, at the current premium. Hover a bar for the detail.</div>
       ${premiumBars(s)}
       <div class="legend">${legend}</div>
-    </section>
-
-    <section class="card card-gap" id="inInsights">
-      <div class="graphtitle"><b>Insights</b></div>
-      <div class="ln-insights">${insightsHtml(s, lifeCover)}</div>
     </section>`;
 }
 

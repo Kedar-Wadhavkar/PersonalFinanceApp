@@ -360,7 +360,7 @@ describe("the sample workbook shipped with the app", () => {
     expect(text("inSub")).not.toContain("skipped");
     expect(document.querySelectorAll("#inBody .in-table tbody tr")).toHaveLength(2);
     expect(text("inBody")).toContain("Accidental disability");
-    expect(text("inInsights")).toContain("Not a premium");
+    expect(document.getElementById("inInsights")).toBeNull();
   });
 });
 
