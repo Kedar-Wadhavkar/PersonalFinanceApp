@@ -98,3 +98,32 @@ describe("computeInsurance", () => {
     expect(r.missing).toBe(1);
   });
 });
+
+describe("a health policy renewed every year", () => {
+  const d = parseInsurance([SHEET])!;
+  const paid = [pay("2025-01-20", 21700, "HEALTH renewal", "Health"), pay("2026-01-20", 23400, "HEALTH renewal", "Health")];
+  const health = (today: string, rows = paid) => computeInsurance(d, rows, today).policies[1]!;
+
+  it("is covered until the end of the last paid year", () => {
+    const h = health("2026-12-13");
+    expect(h.active).toBe(true);
+    expect(h.coverEnd).toBe("2027-01-20");
+    expect(h.next).toBe("2027-01-20");
+  });
+
+  it("is overdue for 30 days after an unpaid renewal, then expired", () => {
+    const o = health("2027-02-05");
+    expect(o.active).toBe(true);
+    expect(o.overdue).toBe(true);
+    const e = health("2027-03-15");
+    expect(e.active).toBe(false);
+    expect(e.next).toBeNull();
+    expect(e.coverEnd).toBe("2027-01-20");
+  });
+
+  it("stays covered once the renewal is paid", () => {
+    const h = health("2027-03-15", [...paid, pay("2027-01-22", 25000, "HEALTH renewal", "Health")]);
+    expect(h.active).toBe(true);
+    expect(h.next).toBe("2028-01-20");
+  });
+});

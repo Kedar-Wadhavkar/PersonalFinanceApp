@@ -225,6 +225,8 @@ export interface PolicyResult {
   dueSoFar: number;
   /** Due but without an Expense row */
   missing: number;
+  /** Renewed policy past its renewal date, within the 30-day grace */
+  overdue: boolean;
   /** Next premium date, null when no more premiums */
   next: string | null;
   lastPremium: string | null;
@@ -267,9 +269,14 @@ export function computeInsurance(data: Pick<InsuranceData, "policies" | "orphanR
     const planned = p.premiumYears !== null ? Math.round(p.premiumYears * perYear) : null;
     let dueSoFar = 0;
     while ((planned === null || dueSoFar < planned) && addMonths(p.start, dueSoFar * p.every) <= today) dueSoFar++;
-    const next = planned !== null && dueSoFar >= planned ? null : addMonths(p.start, dueSoFar * p.every);
+    // A renewed policy (health) is covered only for the periods paid in
+    // Expense; 30 days of grace after the renewal date, then it has expired
+    const paidThrough = renewable && p.keyword ? addMonths(p.start, payments.length * p.every) : null;
+    const overdue = paidThrough !== null && paidThrough <= today && addMonths(paidThrough, 1) > today;
+    const expired = paidThrough !== null && addMonths(paidThrough, 1) <= today;
+    const next = expired ? null : paidThrough ?? (planned !== null && dueSoFar >= planned ? null : addMonths(p.start, dueSoFar * p.every));
     const lastPremium = planned !== null ? addMonths(p.start, (planned - 1) * p.every) : null;
-    const coverEnd = p.coverYears !== null ? addMonths(p.start, Math.round(p.coverYears * 12)) : renewable ? (next ?? today) : addMonths(p.start, Math.round((p.premiumYears ?? 1) * 12));
+    const coverEnd = p.coverYears !== null ? addMonths(p.start, Math.round(p.coverYears * 12)) : renewable ? (paidThrough ?? next ?? today) : addMonths(p.start, Math.round((p.premiumYears ?? 1) * 12));
     const from = renewable ? addMonths(coverEnd, -12) : p.start;
     const total = days(from, coverEnd);
     const timeLeft = total > 0 ? Math.max(0, Math.min(1, days(today, coverEnd) / total)) : 0;
@@ -286,12 +293,13 @@ export function computeInsurance(data: Pick<InsuranceData, "policies" | "orphanR
       paid,
       planned,
       dueSoFar,
-      missing: p.keyword ? Math.max(0, dueSoFar - payments.length) : 0,
+      missing: p.keyword && !renewable ? Math.max(0, dueSoFar - payments.length) : 0,
+      overdue,
       next,
       lastPremium,
       coverEnd,
       timeLeft,
-      active: coverEnd > today && p.start <= today,
+      active: p.start <= today && (coverEnd > today || overdue),
       yearly: roundCents(p.premium * perYear),
       change: last && prev && Math.abs(last.amount - prev.amount) >= 0.5 ? { from: prev.amount, to: last.amount } : null,
     };
@@ -327,7 +335,7 @@ function coverText(x: PolicyResult): string {
 
 function policyCard(x: PolicyResult, today: string): string {
   const p = x.p;
-  const tag = x.renewable ? "renews every year" : `${p.every === 12 ? "yearly" : `every ${plural(p.every, "month")}`} premium · cover till ${monthName(monthIndex(x.coverEnd))}`;
+  const tag = x.renewable ? (x.active ? (x.overdue ? `renewal due since ${mkDate(x.coverEnd)}` : "renews every year") : `expired on ${mkDate(x.coverEnd)}`) : `${p.every === 12 ? "yearly" : `every ${plural(p.every, "month")}`} premium · cover till ${monthName(monthIndex(x.coverEnd))}`;
   const bars = x.renewable
     ? bar("Until renewal", x.next ? `${Math.max(0, Math.ceil(days(today, x.next) / 30.44))} months` : "–", x.timeLeft, "#0f766e")
     : (x.planned !== null && p.keyword ? bar("Premiums paid", `${x.payments.length} of ${x.planned} · ${pct(x.payments.length / x.planned)}`, x.payments.length / x.planned, x.color) : "") +
@@ -361,7 +369,7 @@ function premiumBars(s: InsuranceSummary): string {
   const months: number[] = [];
   for (let m = nowM + 1; m <= nowM + 12; m++) months.push(m);
   const due = (x: PolicyResult, m: number) => {
-    if (!x.active && !x.renewable) return 0;
+    if (!x.active) return 0;
     for (let k = 0; ; k++) {
       if (x.planned !== null && k >= x.planned) return 0;
       const d = monthIndex(addMonths(x.p.start, k * x.p.every));
@@ -436,8 +444,8 @@ export function renderInsurance(): void {
         x.planned !== null && x.p.keyword
           ? `<span class="nw-track"><span style="width:${((x.payments.length / x.planned) * 100).toFixed(1)}%;background:${x.color}"></span></span><span class="small">${x.payments.length} of ${x.planned}</span>`
           : `<span class="small">${x.p.keyword ? plural(x.payments.length, "premium") : "–"}</span>`;
-      const status = !x.active ? (x.coverEnd <= today ? `Ended ${mkDate(x.coverEnd)}` : `Starts ${mkDate(x.p.start)}`) : x.missing ? `${plural(x.missing, "premium")} not found` : x.next ? `${x.renewable ? "Renew" : "Next"} ${mkDate(x.next)}` : "All premiums paid";
-      return `<tr><td><span class="ov-sw" style="background:${x.color}"></span>${esc(x.p.policy)}${riders}</td><td>${esc(x.p.type)}</td><td>${esc(x.p.insurer)}</td><td class="num"><b>${esc(L(x.p.sumAssured))}</b>${x.p.riders.map((r) => `<div class="small in-rider">+ ${esc(L(r.cover))}</div>`).join("")}</td><td class="num">${esc(money(x.p.premium))}<span class="small">/${x.p.every === 12 ? "yr" : x.p.every === 1 ? "mo" : `${x.p.every} mo`}</span></td><td class="ln-pcell">${paidCell}</td><td class="ln-pcell"><span class="nw-track"><span style="width:${(x.timeLeft * 100).toFixed(1)}%;background:#0f766e"></span></span><span class="small">${esc(pct(x.timeLeft))}</span></td><td class="${x.missing ? NEG : ""}">${esc(status)}</td></tr>`;
+      const status = !x.active ? (x.coverEnd <= today ? `${x.renewable ? "Expired on" : "Ended"} ${mkDate(x.coverEnd)}` : `Starts ${mkDate(x.p.start)}`) : x.overdue ? `Renewal due since ${mkDate(x.coverEnd)}` : x.missing ? `${plural(x.missing, "premium")} not found` : x.next ? `${x.renewable ? "Renew" : "Next"} ${mkDate(x.next)}` : "All premiums paid";
+      return `<tr><td><span class="ov-sw" style="background:${x.color}"></span>${esc(x.p.policy)}${riders}</td><td>${esc(x.p.type)}</td><td>${esc(x.p.insurer)}</td><td class="num"><b>${esc(L(x.p.sumAssured))}</b>${x.p.riders.map((r) => `<div class="small in-rider">+ ${esc(L(r.cover))}</div>`).join("")}</td><td class="num">${esc(money(x.p.premium))}<span class="small">/${x.p.every === 12 ? "yr" : x.p.every === 1 ? "mo" : `${x.p.every} mo`}</span></td><td class="ln-pcell">${paidCell}</td><td class="ln-pcell"><span class="nw-track"><span style="width:${(x.timeLeft * 100).toFixed(1)}%;background:#0f766e"></span></span><span class="small">${esc(pct(x.timeLeft))}</span></td><td class="${x.missing || x.overdue || !x.active ? NEG : ""}">${esc(status)}</td></tr>`;
     })
     .join("");
 
