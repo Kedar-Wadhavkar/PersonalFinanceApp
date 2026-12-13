@@ -130,3 +130,38 @@ describe("computeLoans", () => {
     expect(r.next).toEqual({ m: m("2026-12"), amount: 43000 });
   });
 });
+
+describe("bank loans closed the way the bank calculates", () => {
+  const LOAN: SheetMatrix = {
+    name: "Loans",
+    grid: [
+      ["Loan", "Keyword", "Expense category", "Type", "Principal", "Rate %", "Tenure (months)", "EMI"],
+      ["Gold loan", "PL", "Property1", "Bank", 1344000, 9.4, 36, 43000],
+    ],
+  };
+  const emis = (n: number) => Array.from({ length: n }, (_, i) => pay(new Date(Date.UTC(2024, 6 + i, 5)).toISOString().slice(0, 10), 43000, "PL EMI"));
+
+  it("closes a loan paid off over two months mid-month, with no closure word", () => {
+    // 10 EMIs, then most of it on 20 May and the rest on 10 June
+    const rows = [...emis(10), pay("2025-05-20", 780000, "PL"), pay("2025-06-10", 240000, "PL")];
+    const r = computeLoans(parseLoans([LOAN])!, rows, "2026-12-13").loans[0]!;
+    expect(r.closed).toBe(m("2025-06"));
+    expect(r.toClear).toBe(0);
+    expect(Math.abs(r.closingDiff!)).toBeLessThan(6720);
+    expect(r.saved).toBe(43000 * 36 - r.paid);
+  });
+
+  it("counts a fee paid above the closing amount as charges", () => {
+    const rows = [...emis(11), pay("2025-06-05", 980000, "PL"), pay("2025-06-06", 15000, "PL fee")];
+    const r = computeLoans(parseLoans([LOAN])!, rows, "2026-12-13").loans[0]!;
+    expect(r.closed).toBe(m("2025-06"));
+    expect(r.closingDiff!).toBeGreaterThan(14000);
+  });
+
+  it("keeps a loan open when far too little was paid", () => {
+    const rows = [...emis(11), pay("2025-06-05", 900000, "PL")];
+    const r = computeLoans(parseLoans([LOAN])!, rows, "2026-12-13").loans[0]!;
+    expect(r.closed).toBeNull();
+    expect(r.toClear).toBeGreaterThan(70000);
+  });
+});

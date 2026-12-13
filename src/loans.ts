@@ -199,6 +199,9 @@ export interface LoanResult {
   saved: number | null;
   /** Bank: closing payment */
   closingPayment: number | null;
+  /** Bank, closed: paid above (+) or below (−) the app's estimate of the
+   * closing amount: charges, or interest the bank charged by the day */
+  closingDiff: number | null;
   /** Fixed: payments made before monthly payments start, or above 1.5 EMI */
   lumpSums: LoanPayment[];
   /** Months after the start (current month excluded) without a payment */
@@ -226,6 +229,17 @@ const COLORS = ["#be123c", "#f97316", "#7c3aed", "#0f766e", "#2563eb", "#ca8a04"
 const escRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 /** Whole word, any letter case: "PL" matches "PL EMI", not "PLOT". */
 export const keywordRe = (kw: string): RegExp => new RegExp(`(^|[^\\p{L}\\p{N}])${escRe(kw.trim())}($|[^\\p{L}\\p{N}])`, "iu");
+
+/** "YYYY-MM-DD" plus n months (the day is kept, or the month's last day). */
+function addMonthsIso(iso: string, n: number): string {
+  const y = Number(iso.slice(0, 4));
+  const m = Number(iso.slice(5, 7)) - 1 + n;
+  const d = Number(iso.slice(8, 10));
+  const lastDay = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+  return new Date(Date.UTC(y, m, Math.min(d, lastDay))).toISOString().slice(0, 10);
+}
+const daysBetween = (a: string, b: string) => Math.max(0, (Date.parse(b) - Date.parse(a)) / 86400000);
+const monthEnd = (m: number) => new Date(Date.UTC(Math.floor(m / 12), (m % 12) + 1, 0)).toISOString().slice(0, 10);
 
 const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
 
@@ -291,26 +305,50 @@ export function computeLoans(data: Pick<LoansData, "loans" | "properties">, expe
       const total = roundCents(emi * tenure);
       const start = firstPay;
       let closed: number | null = null;
+      let closingDiff: number | null = null;
       let b = P;
       const from = debtFrom(row, data.properties, start);
       if (from !== null) for (let m = from; m < (start ?? nowM + 1) && m <= nowM; m++) debtByMonth.set(m, P);
+      // Like the bank: an EMI-sized payment pays a month's interest (Rate ÷ 12) per
+      // month since the last EMI; a larger payment (part payment, closing) pays
+      // interest by the day since the last payment. Closed once what is left
+      // is within the tolerance (rounding, or interest charged by the day).
+      const pays = l.payments;
+      const dayRate = row.rate! / 36500;
+      const tol = Math.max(1000, P * 0.005);
+      let last = pays.length ? addMonthsIso(pays[0]!.date, -1) : "";
+      let lastWasEmi = true;
+      const accrued = (iso: string) => (last && iso > last ? b * dayRate * daysBetween(last, iso) : 0);
       if (start !== null) {
-        const stop = Math.max(lastPay!, nowM - 1);
-        for (let m = start; m <= stop; m++) {
-          const pay = byMonth.get(m) || 0;
-          b = b + b * r - pay;
-          if (pay > 0 && b < emi / 2) {
-            closed = m;
+        const stop = Math.max(lastPay!, nowM);
+        let i = 0;
+        for (let m = start; m <= stop && closed === null; m++) {
+          while (i < pays.length && monthIndex(pays[i]!.date) === m) {
+            const p = pays[i++]!;
+            const emiSized = p.amount <= emi * 1.5;
+            if (emiSized && lastWasEmi) b *= Math.pow(1 + r, Math.max(1, m - monthIndex(last)));
+            else b += accrued(p.date);
+            b -= p.amount;
+            last = p.date;
+            lastWasEmi = emiSized;
+            if (b <= tol) {
+              closed = m;
+              // Later rows of the loan (a fee paid separately) count as charges
+              const later = pays.slice(i).reduce((a, x) => a + x.amount, 0);
+              closingDiff = roundCents(later - b);
+              break;
+            }
+          }
+          if (closed !== null) {
             debtByMonth.set(m, 0);
             break;
           }
-          if (!pay && m < nowM) missed.push(m);
-          debtByMonth.set(m, Math.max(0, roundCents(b)));
+          if (!byMonth.has(m) && m < nowM) missed.push(m);
+          if (m <= nowM) debtByMonth.set(m, Math.max(0, roundCents(b + accrued(m === nowM ? today : monthEnd(m)))));
         }
-        if (closed === null && byMonth.has(nowM)) debtByMonth.set(nowM, Math.max(0, roundCents(b)));
       }
       const plannedEnd = start === null ? null : start + tenure - 1;
-      const toClear = closed !== null ? 0 : Math.max(0, roundCents(b));
+      const toClear = closed !== null ? 0 : Math.max(0, roundCents(b + accrued(today)));
       // Months still to pay at this EMI
       let monthsLeft = 0;
       if (toClear > 0) {
@@ -330,6 +368,7 @@ export function computeLoans(data: Pick<LoansData, "loans" | "properties">, expe
         total,
         saved: closed !== null ? roundCents(total - paid) : null,
         closingPayment: closed !== null ? byMonth.get(closed) || 0 : null,
+        closingDiff,
         lumpSums: [],
         next: closed !== null ? null : { m: start === null ? nowM : nextM, amount: emi },
       });
@@ -376,6 +415,7 @@ export function computeLoans(data: Pick<LoansData, "loans" | "properties">, expe
       total,
       saved: null,
       closingPayment: null,
+      closingDiff: null,
       lumpSums,
       next,
     });
@@ -465,6 +505,13 @@ function loanCard(l: LoanResult): string {
             line("Schedule", `${money(row.emi)} × ${row.tenure} months`, L(l.total)),
             line("Monthly EMIs paid", plural(emiMonths, "month"), L(l.paid - (l.closingPayment || 0))),
             line("Closing payment", monthName(l.closed), L(l.closingPayment || 0)),
+            l.closingDiff !== null && Math.abs(l.closingDiff) >= 1
+              ? line(
+                  "Closing difference",
+                  l.closingDiff > 0 ? "charges or rounding" : "bank charged by the day",
+                  `${l.closingDiff > 0 ? "+" : "−"}${money(Math.abs(l.closingDiff))}`,
+                )
+              : "",
             line("Actually paid", "", L(l.paid)),
             line("You saved", "schedule − actually paid", L(l.saved || 0), (l.saved || 0) >= 0 ? POS : NEG, true),
           ]
