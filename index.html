@@ -71,7 +71,8 @@
           <button type="button" class="side-item" data-module="income"><svg class="side-icon" style="color:#2563eb" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 7V4.5A1.5 1.5 0 0 0 17.5 3H5a2 2 0 0 0 0 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5"/><circle cx="16.5" cy="14" r="1.2"/></svg><span class="side-name">Income</span><span class="side-badge" data-count="income"></span></button>
           <button type="button" class="side-item" data-page="market"><svg class="side-icon" style="color:#7c3aed" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg><span class="side-name">Market</span><span class="side-badge" data-count="market"></span></button>
           <button type="button" class="side-item" data-page="networth"><svg class="side-icon" style="color:#0f766e" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21h18M5 10v8M9.5 10v8M14.5 10v8M19 10v8M12 3l9 5H3z"/></svg><span class="side-name">Net worth</span><span class="side-badge" data-count="networth"></span></button>
-          <button type="button" class="side-item" disabled><svg class="side-icon" style="color:#be123c" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M15 9l-6 6"/><circle cx="9.5" cy="9.5" r="0.6"/><circle cx="14.5" cy="14.5" r="0.6"/></svg><span class="side-name">Loans</span><span class="side-badge">soon</span></button>
+          <button type="button" class="side-item" data-page="loans"><svg class="side-icon" style="color:#be123c" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M15 9l-6 6"/><circle cx="9.5" cy="9.5" r="0.6"/><circle cx="14.5" cy="14.5" r="0.6"/></svg><span class="side-name">Loans</span><span class="side-badge" data-count="loans"></span></button>
+          <button type="button" class="side-item" data-page="insurance"><svg class="side-icon" style="color:#0891b2" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg><span class="side-name">Insurance</span><span class="side-badge" data-count="insurance"></span></button>
           <button type="button" class="side-item" disabled><svg class="side-icon" style="color:#475569" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2"/></svg><span class="side-name">Budgets &amp; goals</span><span class="side-badge">soon</span></button>
         </div>
         <div class="side-group side-onpage">
@@ -101,6 +102,19 @@
           <a class="side-item" href="#piExit"><span class="side-dot side-dot-plain"></span><span class="side-name">Exit check</span></a>
           <a class="side-item" href="#piTiming"><span class="side-dot side-dot-plain"></span><span class="side-name">Buy timing</span></a>
           <a class="side-item" href="#piRisk"><span class="side-dot side-dot-plain"></span><span class="side-name">Risk</span></a>
+        </div>
+        <div class="side-group side-onpage side-onpage-loans">
+          <span class="side-label">On this page</span>
+          <a class="side-item" href="#lnTable"><span class="side-dot side-dot-plain"></span><span class="side-name">Your loans</span></a>
+          <a class="side-item" href="#lnCards"><span class="side-dot side-dot-plain"></span><span class="side-name">Each loan</span></a>
+          <a class="side-item" href="#lnBars"><span class="side-dot side-dot-plain"></span><span class="side-name">Payments by month</span></a>
+          <a class="side-item" href="#lnInsights"><span class="side-dot side-dot-plain"></span><span class="side-name">Insights</span></a>
+        </div>
+        <div class="side-group side-onpage side-onpage-insurance">
+          <span class="side-label">On this page</span>
+          <a class="side-item" href="#inPolicies"><span class="side-dot side-dot-plain"></span><span class="side-name">Your policies</span></a>
+          <a class="side-item" href="#inCards"><span class="side-dot side-dot-plain"></span><span class="side-name">Each policy</span></a>
+          <a class="side-item" href="#inPremiums"><span class="side-dot side-dot-plain"></span><span class="side-name">Premiums next 12 months</span></a>
         </div>
       </div>
 
@@ -515,6 +529,26 @@
         <div class="small" id="nwSub">What you own minus what you owe</div>
       </div>
       <div id="nwBody"></div>
+    </main>
+
+    <!-- ======================================== LOANS PAGE ========================================
+         Loans + Property sheets and the Expense rows that pay them. Filled by loans.ts. -->
+    <main class="wrap ov-page" id="loansPage" hidden>
+      <div class="page-head">
+        <h1 class="page-title">Loans</h1>
+        <div class="small" id="lnSub">What is left on each loan, and when it ends</div>
+      </div>
+      <div id="lnBody"></div>
+    </main>
+
+    <!-- ======================================== INSURANCE PAGE ========================================
+         Insurance sheet (Policies + Riders tables) and the Expense rows that pay the premiums. Filled by insurance.ts. -->
+    <main class="wrap ov-page" id="insurancePage" hidden>
+      <div class="page-head">
+        <h1 class="page-title">Insurance</h1>
+        <div class="small" id="inSub">What you are covered for, what it costs, when it ends</div>
+      </div>
+      <div id="inBody"></div>
     </main>
 
     <!-- ======================================== INSIGHTS PANEL ========================================
