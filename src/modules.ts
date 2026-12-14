@@ -105,8 +105,9 @@ function showSkipped(): void {
       : "";
 }
 
-// Show another module: its records, its settings, its words
-export function selectModule(key: ModuleKey): void {
+// Show another module: its records, its settings, its words. It opens in
+// its default currency; keepCurrency (Refresh of the same page) keeps the one shown.
+export function selectModule(key: ModuleKey, keepCurrency = false): void {
   activeModule = key;
   showPage(null); // leave the Overview / Market page
   const d = moduleData[key];
@@ -115,7 +116,7 @@ export function selectModule(key: ModuleKey): void {
   // A search typed on the other module's page means nothing here
   $<HTMLInputElement>("search").value = "";
   updateSearchClear();
-  setupCurrency(); // fills `rows` with the chosen currency
+  setupCurrency(keepCurrency); // fills `rows` with the chosen currency
   applyModuleTexts();
   showSkipped();
   rebuildAll();
