@@ -47,14 +47,14 @@ export function currencySymbol(code: string): string {
   return symbol || code;
 }
 
-// Fill the radio buttons after a workbook was loaded. The currencies are
+// Fill the radio buttons when a module page opens. The currencies are
 // those of the Settings sheet (first = default); without a Settings sheet,
-// those found in the data.
-export function setupCurrency(): void {
+// those found in the data. The page opens in the default currency; only a
+// Refresh of the same page (keepShown) stays on the currency already shown.
+export function setupCurrency(keepShown = false): void {
   const found = [...new Set(allRows.map((r) => r.Currency))];
   const options = settings.currencies.length ? settings.currencies : found;
-  // Keep the currency already shown when this module has it too
-  const first = options.includes(activeCurrency) ? activeCurrency : options[0] || CONFIG.currency;
+  const first = keepShown && options.includes(activeCurrency) ? activeCurrency : options[0] || CONFIG.currency;
   const box = $("currency");
 
   box.innerHTML = options

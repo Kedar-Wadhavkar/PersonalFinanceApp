@@ -118,7 +118,7 @@ async function loadFiles(files: File[], keep = false): Promise<boolean> {
       else if (wasPage === "market") selectMarket();
       else {
         const stay = parsed[activeModule].records.length;
-        selectModule(stay ? activeModule : (MODULE_KEYS.find((k) => parsed[k].records.length) ?? activeModule));
+        selectModule(stay ? activeModule : (MODULE_KEYS.find((k) => parsed[k].records.length) ?? activeModule), !!stay);
         if (stay) {
           restoreFilters(filtersBefore!);
           $<HTMLInputElement>("search").value = searchBefore;
